@@ -27,8 +27,8 @@ An intelligent portfolio tracking application that provides AI-powered investmen
 
 1. **Clone the repository**
    ```bash
-   git clone <your-repo-url>
-   cd ai-investment-tracker
+   git clone https://github.com/igbistro/Ai-Investment-Tracker.git
+   cd Ai-Investment-Tracker
    ```
 
 2. **Install dependencies**
