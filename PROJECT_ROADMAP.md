@@ -5,92 +5,85 @@ An iOS app that tracks user stock investments and delivers daily AI-powered rese
 
 ## Tech Stack
 
-### Frontend (iOS)
-- SwiftUI + Swift
-- Combine for reactive data
-- URLSession for API calls
+### Frontend (Web)
+- Next.js 14+ (App Router)
+- React + TypeScript
+- Tailwind CSS for styling
 
-### Backend
-- Node.js + Express + TypeScript
-- Node-cron for scheduled jobs
+### Backend + Database
+- Convex (serverless functions + reactive database)
+- Convex scheduled functions for cron jobs
+
+### AI
 - OpenAI/Claude API for AI analysis
 
-### Database
-- PostgreSQL (via Supabase)
-
 ### Hosting
-- Railway or Render (backend)
-- Supabase (database)
+- Vercel (frontend)
+- Convex Cloud (backend + database)
+
+### Future Mobile
+- React Native or PWA for iOS/Android (after web app is complete)
 
 ---
 
 ## Phase 1: Foundation (Week 1-2)
 
-### iOS App (Xcode)
-- [ ] Create basic Xcode project with SwiftUI
-- [ ] Set up navigation structure (TabView)
-- [ ] Create placeholder screens:
-  - Portfolio screen (main)
-  - Reports screen
-  - Settings screen
-- [ ] Basic app icon and launch screen
+### Web App (Next.js + Convex)
+- [ ] Initialize Next.js project with TypeScript
+- [ ] Set up Convex and connect to project
+- [ ] Create basic layout with navigation:
+  - Portfolio page (main)
+  - Reports page
+  - Settings page
+- [ ] Set up Tailwind CSS styling
+- [ ] Create Convex schema for database tables
+- [ ] Deploy to Vercel + Convex Cloud
 
-### Backend (Kiro)
-- [ ] Initialize Node.js + TypeScript project
-- [ ] Set up Express server with basic routes
-- [ ] Configure PostgreSQL connection
-- [ ] Create database schema
-- [ ] Deploy to Railway/Render
-
-**Deliverable:** Empty app that runs + backend API that responds to health checks
+**Deliverable:** Web app that runs with Convex backend connected
 
 ---
 
 ## Phase 2: User & Portfolio Management (Week 3-4)
 
-### Database Schema
-```sql
-Users
-- id (uuid)
-- email (string)
-- created_at (timestamp)
-- push_token (string, nullable)
+### Convex Schema
+```typescript
+// users table
+users: {
+  email: string
+  createdAt: number
+  pushToken?: string
+}
 
-Portfolios
-- id (uuid)
-- user_id (uuid, foreign key)
-- name (string)
-- created_at (timestamp)
+// portfolios table
+portfolios: {
+  userId: Id<"users">
+  name: string
+  createdAt: number
+}
 
-Holdings
-- id (uuid)
-- portfolio_id (uuid, foreign key)
-- ticker (string)
-- shares (decimal)
-- purchase_price (decimal, nullable)
-- purchase_date (date, nullable)
-- created_at (timestamp)
+// holdings table
+holdings: {
+  portfolioId: Id<"portfolios">
+  ticker: string
+  shares: number
+  purchasePrice?: number
+  purchaseDate?: number
+  createdAt: number
+}
 ```
 
-### Backend API Endpoints
+### Convex Functions
 ```
-POST   /api/auth/register
-POST   /api/auth/login
-GET    /api/portfolios
-POST   /api/portfolios
-GET    /api/portfolios/:id/holdings
-POST   /api/portfolios/:id/holdings
-PUT    /api/holdings/:id
-DELETE /api/holdings/:id
+mutations: createUser, createPortfolio, addHolding, updateHolding, deleteHolding
+queries: getUser, getPortfolios, getHoldings
 ```
 
-### iOS App
-- [ ] Create user authentication flow (sign up/login screens)
+### Web App
+- [ ] Create user authentication flow (Convex Auth or Clerk)
 - [ ] Build portfolio list view
 - [ ] Create "Add Stock" form
 - [ ] Display holdings list with ticker and shares
 - [ ] Implement edit/delete holdings
-- [ ] Set up API service layer for network calls
 
 **Deliverable:** Users can create account, add stocks to portfolio, view their holdings
 
@@ -98,23 +91,22 @@ DELETE /api/holdings/:id
 
 ## Phase 3: Market Data Integration (Week 5)
 
-### Backend
-- [ ] Integrate market data API (Polygon.io or Alpha Vantage)
-- [ ] Create endpoints:
+### Convex Functions
+- [ ] Create action to fetch from market data API (Polygon.io or Alpha Vantage)
+- [ ] Functions:
   ```
-  GET /api/stocks/:ticker/quote
-  GET /api/stocks/:ticker/chart?range=1d|1w|1m|1y
-  GET /api/portfolios/:id/value
+  actions: fetchStockQuote, fetchStockChart
+  queries: getPortfolioValue
   ```
-- [ ] Cache market data to reduce API calls
+- [ ] Cache market data in Convex to reduce API calls
 - [ ] Calculate portfolio total value and daily change
 
-### iOS App
+### Web App
 - [ ] Display real-time stock prices in holdings list
 - [ ] Show portfolio total value
 - [ ] Add daily gain/loss with percentage
-- [ ] Create stock detail screen with basic chart
-- [ ] Add pull-to-refresh for price updates
+- [ ] Create stock detail page with basic chart
+- [ ] Real-time updates via Convex subscriptions
 
 **Deliverable:** Live portfolio values with real-time market data
 
@@ -122,33 +114,32 @@ DELETE /api/holdings/:id
 
 ## Phase 4: AI Research Engine (Week 6-7)
 
-### Backend
-- [ ] Integrate OpenAI/Claude API
+### Convex Functions
+- [ ] Create action to call OpenAI/Claude API
 - [ ] Create AI prompt templates for stock analysis
-- [ ] Build research job that:
+- [ ] Build research action that:
   - Fetches news for each ticker
   - Analyzes sentiment
   - Generates summary report
   - Stores in database
-- [ ] Create database table:
-  ```sql
-  Reports
-  - id (uuid)
-  - portfolio_id (uuid)
-  - generated_at (timestamp)
-  - summary (text)
-  - insights (jsonb)
-  - sentiment_score (decimal)
+- [ ] Add reports table to schema:
+  ```typescript
+  reports: {
+    portfolioId: Id<"portfolios">
+    generatedAt: number
+    summary: string
+    insights: object
+    sentimentScore: number
+  }
   ```
-- [ ] API endpoints:
+- [ ] Functions:
   ```
-  GET /api/portfolios/:id/reports
-  GET /api/reports/:id
-  POST /api/reports/generate (manual trigger for testing)
+  actions: generateReport
+  queries: getReports, getReport
   ```
 
-### iOS App
-- [ ] Create daily report screen
+### Web App
+- [ ] Create daily report page
 - [ ] Display AI-generated insights
 - [ ] Show report history
 - [ ] Add sentiment indicators (positive/negative/neutral)
@@ -157,45 +148,44 @@ DELETE /api/holdings/:id
 
 ---
 
-## Phase 5: Scheduled Jobs & Push Notifications (Week 8)
+## Phase 5: Scheduled Jobs & Notifications (Week 8)
 
-### Backend
-- [ ] Set up node-cron for daily scheduled jobs
-- [ ] Configure job to run daily (e.g., 7 AM user timezone)
+### Convex Functions
+- [ ] Set up Convex scheduled functions (crons)
+- [ ] Configure daily job (e.g., 7 AM)
 - [ ] Generate reports for all active portfolios
-- [ ] Integrate APNs (Apple Push Notification service)
-- [ ] Send push notifications with report summary
-- [ ] API endpoints:
+- [ ] Integrate web push notifications or email notifications
+- [ ] Functions:
   ```
-  POST /api/users/push-token (save device token)
-  POST /api/notifications/test (test notification)
+  crons: dailyReportGeneration
+  mutations: savePushToken
+  actions: sendNotification
   ```
 
-### iOS App
-- [ ] Request push notification permissions
-- [ ] Handle push notification registration
-- [ ] Send device token to backend
-- [ ] Handle notification taps (deep link to report)
-- [ ] Add notification settings in app
+### Web App
+- [ ] Request notification permissions (browser push)
+- [ ] Handle notification registration
+- [ ] Handle notification clicks (navigate to report)
+- [ ] Add notification settings page
 
-**Deliverable:** Daily automated reports with push notifications
+**Deliverable:** Daily automated reports with notifications
 
 ---
 
 ## Phase 6: Enhanced Features (Week 9-10)
 
-### Backend
+### Convex Functions
 - [ ] Add news aggregation for each stock
 - [ ] Implement competitor tracking
 - [ ] Add earnings calendar integration
 - [ ] Create risk analysis (portfolio concentration)
 - [ ] Add macro market context to reports
 
-### iOS App
+### Web App
 - [ ] Add news feed for each stock
-- [ ] Create portfolio analytics screen (diversification chart)
+- [ ] Create portfolio analytics page (diversification chart)
 - [ ] Add earnings calendar view
-- [ ] Implement search for adding stocks
+- [ ] Implement stock search for adding stocks
 - [ ] Add stock watchlist (track without owning)
 
 **Deliverable:** Rich feature set with comprehensive analysis
@@ -204,43 +194,50 @@ DELETE /api/holdings/:id
 
 ## Phase 7: Polish & Optimization (Week 11-12)
 
-### Backend
-- [ ] Optimize database queries
-- [ ] Add rate limiting
+### Convex
+- [ ] Optimize queries with indexes
+- [ ] Add rate limiting to actions
 - [ ] Implement caching strategy
 - [ ] Add error logging and monitoring
-- [ ] Write API documentation
 
-### iOS App
-- [ ] Add home screen widgets
+### Web App
 - [ ] Implement dark mode
-- [ ] Add haptic feedback
 - [ ] Optimize performance and loading states
 - [ ] Add onboarding flow
 - [ ] Polish animations and transitions
 - [ ] Handle offline mode gracefully
+- [ ] Make responsive for mobile browsers
+- [ ] Add PWA support (installable web app)
 
-**Deliverable:** Production-ready app
+**Deliverable:** Production-ready web app
 
 ---
 
-## Phase 8: Testing & Launch Prep (Week 13-14)
+## Phase 8: Testing & Launch (Week 13-14)
 
-### Backend
-- [ ] Load testing
-- [ ] Security audit
-- [ ] Set up production environment
-- [ ] Configure backup strategy
+### Testing
+- [ ] End-to-end testing
+- [ ] Security review
+- [ ] Performance testing
 
-### iOS App
-- [ ] TestFlight beta testing
-- [ ] Fix bugs from beta feedback
-- [ ] Create App Store screenshots
-- [ ] Write App Store description
-- [ ] Prepare privacy policy
-- [ ] Submit for App Store review
+### Launch
+- [ ] Set up production environment on Vercel
+- [ ] Configure custom domain
+- [ ] Set up monitoring and analytics
+- [ ] Launch for personal use
 
-**Deliverable:** App live on App Store
+**Deliverable:** Live web app for personal use
+
+---
+
+## Phase 9: Mobile Apps (Future)
+
+### Options
+- [ ] React Native app sharing Convex backend
+- [ ] PWA improvements for mobile experience
+- [ ] Native iOS/Android apps if needed
+
+**Deliverable:** Mobile access to investment tracker
 
 ---
 
@@ -307,31 +304,28 @@ DELETE /api/holdings/:id
 
 ## API Keys & Services Needed
 
-- [ ] Supabase account (database)
-- [ ] Railway/Render account (hosting)
+- [ ] Convex account (free tier to start)
+- [ ] Vercel account (free tier for hosting)
 - [ ] OpenAI or Claude API key
 - [ ] Polygon.io or Alpha Vantage API key (market data)
-- [ ] Apple Developer account ($99/year for App Store)
-- [ ] APNs certificate/key for push notifications
 
 ---
 
 ## Estimated Costs (Monthly)
 
-- Supabase: Free tier (start) → $25/month (growth)
-- Railway/Render: Free tier (start) → $5-20/month
+- Convex: Free tier (start) → $25/month (pro)
+- Vercel: Free tier (personal use)
 - OpenAI API: ~$10-50/month (depends on usage)
 - Market Data API: Free tier (start) → $50-200/month
-- Apple Developer: $99/year
-- **Total: $0-100/month initially, $100-300/month at scale**
+- **Total: $0-50/month initially, $100-300/month at scale**
 
 ---
 
 ## Next Steps
 
-1. **Right now:** Create basic iOS project in Xcode
-2. **In Kiro:** Set up backend project structure
-3. **Then:** Build Phase 1 foundation
-4. **After that:** Follow roadmap phases sequentially
+1. **Right now:** Initialize Next.js + Convex project
+2. **Then:** Build Phase 1 foundation (layout, navigation, Convex schema)
+3. **After that:** Follow roadmap phases sequentially
+4. **Later:** Add mobile apps once web app is complete
 
 Ready to start building!
